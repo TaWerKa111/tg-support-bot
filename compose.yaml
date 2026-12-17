@@ -1,0 +1,17 @@
+services:
+  bot:
+    build: .
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      SUPPORT_BOT_TOKEN: ${SUPPORT_BOT_TOKEN:?Укажите SUPPORT_BOT_TOKEN в .env}
+      OWNER_TELEGRAM_ID: ${OWNER_TELEGRAM_ID:-}
+      PROJECT_NAME: ${PROJECT_NAME:-Мой проект}
+    volumes:
+      - state:/state
+
+volumes:
+  state:

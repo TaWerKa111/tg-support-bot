@@ -1,0 +1,41 @@
+name: Checks
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  bot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+      - run: go mod verify
+      - run: go vet ./...
+      - run: go test -race ./...
+      - name: Check Go vulnerabilities
+        env:
+          CGO_ENABLED: '0'
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+      - name: Build the container and check startup without credentials
+        env:
+          SUPPORT_BOT_TOKEN: "42:offline"
+        run: |
+          docker compose config --quiet
+          docker compose build bot
+          if docker compose run --rm --no-deps bot > startup.log 2>&1; then
+            echo "Bot accepted an empty owner ID"
+            exit 1
+          fi
+          grep -F OWNER_TELEGRAM_ID startup.log
+      - name: Test the bot and SQLite as the container user on its persistent volume
+        env:
+          SUPPORT_BOT_TOKEN: "42:offline"
+        run: |
+          CGO_ENABLED=0 go test -c -o "$RUNNER_TEMP/support.test" .
+          docker compose run --rm --no-deps --entrypoint /support.test \
+            -e TMPDIR=/state/data -v "$RUNNER_TEMP/support.test:/support.test:ro" \
+            bot -test.run '^TestSupportStartupAndFirstMessage$' -test.v
