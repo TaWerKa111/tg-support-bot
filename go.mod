@@ -1,4 +1,4 @@
-module github.com/TaWerKa111/tg-support-bot
+module github.com/dadg-tech/tg-support-bot
 
 go 1.26.12
 

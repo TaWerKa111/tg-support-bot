@@ -16,7 +16,7 @@ import (
 	"github.com/go-telegram/bot"
 	"github.com/go-telegram/bot/models"
 
-	"github.com/TaWerKa111/tg-support-bot/internal/support"
+	"github.com/dadg-tech/tg-support-bot/internal/support"
 )
 
 type poller struct {
